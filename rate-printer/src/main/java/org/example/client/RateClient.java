@@ -8,20 +8,21 @@ import org.springframework.web.client.RestTemplate;
 @Component
 public class RateClient {
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestTemplate restTemplate;
 
-    @Value("${rate.provider.url}")
-    private String providerUrl;
+    public RateClient(RestTemplate restTemplate) {
+        this.restTemplate = restTemplate;
+    }
 
     @Scheduled(fixedRate = 5000)
     public void getRate() {
         try {
-        RateResponse response =  restTemplate.getForObject(
-                providerUrl,
-                RateResponse.class
-        );
+            RateResponse response = restTemplate.getForObject(
+                    "http://currency-rate-provider/rate",
+                    RateResponse.class
+            );
             System.out.println(
-                    response.currency() + " = " + response.rate()
+                    response.currency() + " = " + response.rate() + " (from port " + response.port() + ")"
             );
         } catch (Exception e) {
             System.out.println("ошибка: " + e.getMessage());
