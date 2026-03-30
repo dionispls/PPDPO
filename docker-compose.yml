@@ -25,3 +25,68 @@ services:
       PACT_BROKER_DATABASE_USERNAME: pactbroker
       PACT_BROKER_DATABASE_PASSWORD: pactbroker
       PACT_BROKER_PORT: 9292
+
+  zookeeper:
+    build:
+      context: ./monitoring/zookeeper
+      dockerfile: Dockerfile
+    container_name: ppdpo-zookeeper
+    ports:
+      - "2182:2181"
+      - "9404:9404"
+
+  currency-rate-provider:
+    build:
+      context: ./currency-rate-provider
+      dockerfile: Dockerfile
+    container_name: ppdpo-currency-rate-provider
+    depends_on:
+      - zookeeper
+    environment:
+      SERVER_PORT: "8080"
+      SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING: zookeeper:2181
+    ports:
+      - "8081:8080"
+
+  client:
+    build:
+      context: ./rate-printer
+      dockerfile: Dockerfile
+    container_name: ppdpo-client
+    depends_on:
+      - zookeeper
+      - currency-rate-provider
+    environment:
+      SPRING_APPLICATION_NAME: client
+      SERVER_PORT: "8080"
+      SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING: zookeeper:2181
+    ports:
+      - "18080:8080"
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    container_name: ppdpo-prometheus
+    depends_on:
+      - client
+      - currency-rate-provider
+      - zookeeper
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    container_name: ppdpo-grafana
+    depends_on:
+      - prometheus
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_USERS_DEFAULT_THEME: dark
+    volumes:
+      - ./monitoring/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./monitoring/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
