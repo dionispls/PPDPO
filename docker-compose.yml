@@ -43,6 +43,7 @@ services:
     depends_on:
       - zookeeper
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       SERVER_PORT: "8080"
       SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING: zookeeper:2181
     ports:
@@ -57,6 +58,7 @@ services:
       - zookeeper
       - currency-rate-provider
     environment:
+      SPRING_PROFILES_ACTIVE: prod
       SPRING_APPLICATION_NAME: client
       SERVER_PORT: "8080"
       SPRING_CLOUD_ZOOKEEPER_CONNECT_STRING: zookeeper:2181
